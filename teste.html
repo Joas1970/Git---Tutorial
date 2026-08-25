@@ -1,14 +1,526 @@
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Primeiro arquivo do curso</title>
-<link rel="stylesheet" href="css/estilo.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Quebra-cabeça digital acessível com imagens históricas e fotos locais." />
+  <title>Escaninho Digital — Quebra-cabeça com cortes clássicos</title>
+<style>
+  .ed-puzzle{
+    --ed-text:#333334;--ed-bg:#b9b9b8;--ed-accent:#ab9061;--ed-accent-dark:#6f5a34;
+    --ed-surface:#d8d8d6;--ed-ghost:.22;--ed-ar:1/1;
+    box-sizing:border-box;color:var(--ed-text);background:var(--ed-bg);
+    border:2px solid #333334;border-radius:12px;padding:16px;margin:16px auto;
+    max-width:740px;font-family:Georgia,"Times New Roman",serif;line-height:1.4;
+  }
+  .ed-puzzle *,.ed-puzzle *::before,.ed-puzzle *::after{box-sizing:border-box}
+  .ed-puzzle button,.ed-puzzle input{font:inherit;color:var(--ed-text)}
+  .ed-puzzle .ed-title{margin:0 0 8px;font-size:1.25rem}
+  .ed-puzzle .ed-meta{display:flex;flex-wrap:wrap;gap:8px 14px;margin-bottom:8px}
+  .ed-puzzle .ed-progress-bar{height:8px;background:#c9c9c7;border:1px solid #333334;border-radius:99px;overflow:hidden;margin-bottom:10px}
+  .ed-puzzle .ed-progress-fill{height:100%;width:0;background:var(--ed-accent);transition:width .25s ease}
+  .ed-puzzle .ed-actions{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+  .ed-puzzle .ed-btn{background:var(--ed-accent);color:var(--ed-text);border:2px solid #333334;border-radius:8px;padding:8px 12px;min-height:44px;font-weight:700;cursor:pointer}
+  .ed-puzzle .ed-btn:hover,.ed-puzzle .ed-btn:focus-visible{background:#c4aa78}
+  .ed-puzzle .ed-btn[aria-pressed="true"]{background:var(--ed-accent-dark);color:#f4f1ea}
+  .ed-puzzle .ed-btn:focus-visible{outline:3px solid #333334;outline-offset:2px}
+  .ed-puzzle .ed-upload{margin:0 0 14px;padding:12px;background:var(--ed-surface);border:2px dashed #333334;border-radius:8px}
+  .ed-puzzle .ed-upload.is-over{background:rgba(171,144,97,.28);border-style:solid}
+  .ed-puzzle .ed-upload-title{margin:0 0 6px;font-weight:700}
+  .ed-puzzle .ed-upload-help{margin:0 0 10px;font-size:.92rem}
+  .ed-puzzle .ed-upload-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .ed-puzzle .ed-file{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
+  .ed-puzzle .ed-file-name{font-size:.92rem}
+  .ed-puzzle .ed-board-wrap{
+    position:relative;width:100%;max-width:640px;margin:0 auto;
+    aspect-ratio:var(--ed-ar);background:#ececec;
+    border:3px solid #333334;border-radius:10px;overflow:hidden;touch-action:none;
+  }
+  .ed-puzzle .ed-ghost{position:absolute;inset:0;background-repeat:no-repeat;background-size:100% 100%;opacity:var(--ed-ghost);pointer-events:none}
+  .ed-puzzle.is-ghost-off .ed-ghost{opacity:0}
+  .ed-puzzle .ed-grid-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0}
+  .ed-puzzle.is-outlines .ed-grid-svg{opacity:.55}
+  .ed-puzzle .ed-defs{position:absolute;width:0;height:0;overflow:hidden}
+  .ed-puzzle .ed-piece,
+  body>.ed-piece{
+    position:relative;padding:0;border:0;margin:0;background-color:transparent;
+    background-repeat:no-repeat;cursor:grab;appearance:none;-webkit-appearance:none;
+    touch-action:none;user-select:none;-webkit-user-select:none;
+    filter:drop-shadow(0 0 .6px #333334) drop-shadow(0 1px 1px rgba(51,51,52,.28));
+  }
+  .ed-puzzle .ed-piece:focus-visible,
+  body>.ed-piece:focus-visible{outline:3px solid #ab9061;outline-offset:2px;z-index:6}
+  .ed-puzzle .ed-piece.is-dragging,
+  body>.ed-piece.is-dragging{
+    cursor:grabbing;z-index:9999;position:fixed;margin:0;
+    filter:drop-shadow(0 0 .6px #333334) drop-shadow(0 8px 14px rgba(51,51,52,.35));
+  }
+  .ed-puzzle .ed-piece.is-correct{cursor:default;pointer-events:none;filter:drop-shadow(0 0 .55px #333334)}
+  .ed-puzzle .ed-piece.is-just-placed{animation:ed-pop .28s ease}
+  @keyframes ed-pop{0%{transform:scale(1.03)}100%{transform:scale(1)}}
+  @media (prefers-reduced-motion:reduce){
+    .ed-puzzle .ed-piece.is-just-placed{animation:none}
+    .ed-puzzle .ed-progress-fill{transition:none}
+  }
+  .ed-puzzle .ed-tray-label{margin:12px 0 6px;font-size:.92rem;font-weight:700}
+  .ed-puzzle .ed-tray{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;min-height:72px;padding:10px;background:var(--ed-surface);border:2px dashed #333334;border-radius:8px}
+  .ed-puzzle .ed-board-wrap>.ed-piece.is-free{position:absolute;z-index:4}
+  .ed-puzzle .ed-board-wrap>.ed-piece.is-correct{position:absolute;z-index:2}
+  .ed-puzzle .ed-status{min-height:1.4em;margin-top:10px}
+  .ed-puzzle .ed-success{display:none;margin-top:10px;padding:12px 14px;border:2px solid var(--ed-accent-dark);background:rgba(171,144,97,.28);border-radius:8px;font-weight:700}
+  .ed-puzzle.is-complete .ed-success{display:block}
+  .ed-puzzle .ed-error{padding:10px;border:2px solid #333334;border-radius:8px}
+  .ed-puzzle .ed-instructions{margin:0 0 12px;font-size:.92rem}
+</style>
 </head>
-<body>
-<h1>Primeiro arquivo do curso</h1>
-<p>Esta página já está usando CSS e JavaScript externos.</p>
-<button id="botao">Clique aqui</button>
-    <script src="js/script.js"></script>
+<body style="margin:0;background:#b9b9b8;font-family:Georgia,'Times New Roman',serif;">
+
+<div class="ed-puzzle is-inicial"
+     data-ed-puzzle
+     data-title="Cortes clássicos — versão adaptada"
+     data-image="https://upload.wikimedia.org/wikipedia/commons/thumb/7/7c/Independ%C3%AAncia_ou_Morte.jpg/1280px-Independ%C3%AAncia_ou_Morte.jpg"
+     data-pieces="6" data-mode="inicial" data-ghost="0.26" data-snap="0.42"
+     data-timer="false" data-outlines="true" data-upload="true" data-max-mb="5" data-tab="0.24"></div>
+
+<div class="ed-puzzle"
+     data-ed-puzzle
+     data-title="Cortes clássicos — 36 peças"
+     data-image="https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Prise_de_la_Bastille.jpg/1280px-Prise_de_la_Bastille.jpg"
+     data-pieces="36" data-mode="desafio" data-ghost="0.18" data-snap="0.22"
+     data-timer="true" data-outlines="false" data-upload="true" data-max-mb="5" data-tab="0.20"></div>
+
+<script>
+(function(global){
+  if(global.EDPuzzleEngine){ if(global.EDPuzzleEngine.boot) global.EDPuzzleEngine.boot(); return; }
+  var MODES={
+    inicial:{pieces:6,ghost:0.28,snap:0.42,outlines:true,timer:false,tab:0.24},
+    facil:{pieces:12,ghost:0.22,snap:0.30,outlines:false,timer:true,tab:0.22},
+    medio:{pieces:16,ghost:0.18,snap:0.20,outlines:false,timer:true,tab:0.20},
+    desafio:{pieces:36,ghost:0.16,snap:0.16,outlines:false,timer:true,tab:0.20}
+  };
+  var FALLBACK="https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Prise_de_la_Bastille.jpg/1280px-Prise_de_la_Bastille.jpg";
+  var ACCEPT=/^image\/(jpeg|png|webp|gif|jpg)$/i;
+  function uid(){return "ed"+Math.random().toString(36).slice(2,8)}
+  function clamp(n,a,b){return Math.max(a,Math.min(b,n))}
+  function pad(n){return (n<10?"0":"")+n}
+  function factorGrid(n,aspect){
+    var best={cols:n,rows:1,score:Infinity},found=false;
+    for(var rows=1;rows<=n;rows++){
+      if(n%rows!==0) continue;
+      found=true;
+      var cols=n/rows, score=Math.abs(Math.log((cols/rows||1)/(aspect||1)));
+      if(score<best.score) best={cols:cols,rows:rows,score:score};
+    }
+    return found?best:factorGrid(n+1,aspect);
+  }
+  function shuffle(list){
+    var a=list.slice();
+    for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}
+    var same=true; for(var k=0;k<a.length;k++) if(a[k]!==list[k]){same=false;break}
+    return (same&&a.length>1)?shuffle(list):a;
+  }
+  function seedFrom(s){var h=2166136261;s=String(s);for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+  function rng(seed){var x=seed||123456789;return function(){x^=x<<13;x^=x>>>17;x^=x<<5;return ((x>>>0)%10000)/10000}}
+
+  function edgePath(x1,y1,x2,y2,sign,depth){
+    if(!sign) return "L "+x2.toFixed(4)+" "+y2.toFixed(4);
+    var dx=x2-x1, dy=y2-y1, len=Math.hypot(dx,dy)||1;
+    var ux=dx/len, uy=dy/len, nx=uy, ny=-ux;
+    function pt(t,n){return (x1+ux*len*t+nx*n*depth).toFixed(4)+" "+(y1+uy*len*t+ny*n*depth).toFixed(4)}
+    var s=sign;
+    return [
+      "L "+pt(0.35,0),
+      "C "+pt(0.40,0)+" "+pt(0.36,0.40*s)+" "+pt(0.43,0.58*s),
+      "C "+pt(0.48,0.78*s)+" "+pt(0.38,1.12*s)+" "+pt(0.50,1.16*s),
+      "C "+pt(0.62,1.12*s)+" "+pt(0.52,0.78*s)+" "+pt(0.57,0.58*s),
+      "C "+pt(0.64,0.40*s)+" "+pt(0.60,0)+" "+pt(0.65,0),
+      "L "+pt(1,0)
+    ].join(" ");
+  }
+  function piecePath(edges,tx,ty){
+    var x0=tx,y0=ty,x1=1-tx,y1=1-ty;
+    return "M "+x0.toFixed(4)+" "+y0.toFixed(4)+" "+
+      edgePath(x0,y0,x1,y0,edges.n,ty)+
+      edgePath(x1,y0,x1,y1,edges.e,tx)+
+      edgePath(x1,y1,x0,y1,edges.s,ty)+
+      edgePath(x0,y1,x0,y0,edges.w,tx)+"Z";
+  }
+  function buildEdges(cols,rows,seed){
+    var rand=rng(seed), horiz=[], vert=[], r,c;
+    for(r=0;r<rows-1;r++){ horiz[r]=[]; for(c=0;c<cols;c++){ var flip=((c+r)%2===0)?1:-1; horiz[r][c]=rand()>0.18?flip:-flip; } }
+    for(r=0;r<rows;r++){ vert[r]=[]; for(c=0;c<cols-1;c++){ var flip2=((c+r)%2===0)?-1:1; vert[r][c]=rand()>0.18?flip2:-flip2; } }
+    var list=[];
+    for(r=0;r<rows;r++) for(c=0;c<cols;c++) list.push({
+      n:r===0?0:-horiz[r-1][c], s:r===rows-1?0:horiz[r][c],
+      w:c===0?0:-vert[r][c-1], e:c===cols-1?0:vert[r][c]
+    });
+    return list;
+  }
+
+  function EDPuzzle(root){
+    this.root=root; this.id=uid(); this.pieces=[];
+    this.dragging=null; this.elapsed=0; this.tick=null; this.started=false;
+    this.complete=false; this.held=null; this.objectUrl=null; this.usingLocal=false;
+    this._onMove=this.onPointerMove.bind(this);
+    this._onUp=this.onPointerUp.bind(this);
+    this._onKey=this.onKey.bind(this);
+    this.buildFromDataset();
+  }
+  EDPuzzle.prototype.buildFromDataset=function(){
+    var d=this.root.dataset, modeName=(d.mode||"facil").toLowerCase(), mode=MODES[modeName]||MODES.facil;
+    this.mode=modeName; this.title=d.title||"Quebra-cabeça";
+    this.defaultImage=d.image||FALLBACK; this.image=this.defaultImage; this.fallback=d.fallback||FALLBACK;
+    this.totalWanted=parseInt(d.pieces,10)||mode.pieces;
+    this.ghost=d.ghost!==undefined&&d.ghost!==""?parseFloat(d.ghost):mode.ghost;
+    this.snap=d.snap!==undefined&&d.snap!==""?parseFloat(d.snap):mode.snap;
+    this.timerEnabled=d.timer!==undefined?d.timer==="true":mode.timer;
+    this.outlines=d.outlines!==undefined?d.outlines==="true":mode.outlines;
+    this.uploadOn=d.upload!=="false"; this.maxMb=parseFloat(d.maxMb||"5")||5;
+    this.tabFrac=d.tab!==undefined&&d.tab!==""?parseFloat(d.tab):(mode.tab||0.22);
+    this.ghostVisible=true;
+    if(this.mode==="inicial") this.root.classList.add("is-inicial");
+    this.renderShell(); this.loadImage(this.image,false);
+  };
+  EDPuzzle.prototype.esc=function(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+  EDPuzzle.prototype.say=function(msg){ if(this.els&&this.els.live) this.els.live.textContent=msg; };
+
+  EDPuzzle.prototype.renderShell=function(){
+    var r=this.root; r.id="ed-puzzle-"+this.id;
+    r.style.setProperty("--ed-ghost",String(this.ghost));
+    if(this.outlines) r.classList.add("is-outlines");
+    var uploadHtml=this.uploadOn?
+      '<div class="ed-upload" data-el="drop"><p class="ed-upload-title">Foto do aluno ou da turma</p>'+
+      '<p class="ed-upload-help">Escolha uma imagem do computador ou do celular, ou arraste a foto para esta área. Nada é enviado à internet.</p>'+
+      '<div class="ed-upload-row"><input class="ed-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif" data-el="file" id="ed-file-'+this.id+'" />'+
+      '<button type="button" class="ed-btn" data-act="pick">Enviar minha foto</button>'+
+      '<button type="button" class="ed-btn" data-act="restore">Voltar à imagem original</button>'+
+      '<span class="ed-file-name" data-el="fname">Nenhuma foto local selecionada.</span></div></div>':"";
+    r.innerHTML='<h2 class="ed-title" id="ed-title-'+this.id+'">Quebra-cabeça — '+this.esc(this.title)+'</h2>'+
+      '<p class="ed-instructions" id="ed-help-'+this.id+'">Arraste cada peça até sua posição. Pelo teclado, pressione Enter ou Espaço para selecionar, use as setas para mover e Enter para soltar.</p>'+
+      '<div class="ed-meta"><span data-el="count">Peças: 0 | Concluídas: 0/0</span>'+(this.timerEnabled?'<span data-el="time">Tempo: 00:00</span>':'')+'</div>'+
+      '<div class="ed-progress-bar" role="progressbar" aria-label="Progresso do quebra-cabeça" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0% concluído" data-el="barwrap"><div class="ed-progress-fill" data-el="bar"></div></div>'+
+      uploadHtml+
+      '<div class="ed-actions">'+
+        '<button type="button" class="ed-btn" data-act="restart" aria-label="Reiniciar este quebra-cabeça">↻ Reiniciar jogo</button>'+
+        '<button type="button" class="ed-btn" data-act="ghost" aria-pressed="true">Imagem-guia</button>'+
+        '<button type="button" class="ed-btn" data-act="outlines" aria-pressed="'+(this.outlines?"true":"false")+'">Contornos</button></div>'+
+      '<div class="ed-board-wrap" data-el="board" role="group" aria-labelledby="ed-title-'+this.id+'" aria-describedby="ed-help-'+this.id+'">'+
+        '<div class="ed-ghost" data-el="ghost"></div>'+
+        '<svg class="ed-grid-svg" data-el="gridsvg" viewBox="0 0 1 1" preserveAspectRatio="none"></svg></div>'+
+      '<p class="ed-tray-label" id="ed-tray-'+this.id+'">Peças para encaixar</p>'+
+      '<div class="ed-tray" data-el="tray" role="group" aria-labelledby="ed-tray-'+this.id+'"></div>'+
+      '<svg class="ed-defs" data-el="defs" aria-hidden="true"></svg>'+
+      '<div class="ed-status" data-el="live" aria-live="polite"></div>'+
+      '<div class="ed-success" data-el="success" role="status">🎉 Parabéns! Quebra-cabeça concluído!</div>';
+    this.els={
+      count:r.querySelector('[data-el="count"]'),time:r.querySelector('[data-el="time"]'),
+      bar:r.querySelector('[data-el="bar"]'),barwrap:r.querySelector('[data-el="barwrap"]'),
+      board:r.querySelector('[data-el="board"]'),ghost:r.querySelector('[data-el="ghost"]'),
+      tray:r.querySelector('[data-el="tray"]'),live:r.querySelector('[data-el="live"]'),
+      success:r.querySelector('[data-el="success"]'),file:r.querySelector('[data-el="file"]'),
+      fname:r.querySelector('[data-el="fname"]'),drop:r.querySelector('[data-el="drop"]'),
+      defs:r.querySelector('[data-el="defs"]'),gridsvg:r.querySelector('[data-el="gridsvg"]')
+    };
+    var self=this;
+    r.querySelector('[data-act="restart"]').addEventListener("click",function(){self.restart()});
+    r.querySelector('[data-act="ghost"]').addEventListener("click",function(e){self.toggleGhost(e.currentTarget)});
+    r.querySelector('[data-act="outlines"]').addEventListener("click",function(e){self.toggleOutlines(e.currentTarget)});
+    var pick=r.querySelector('[data-act="pick"]'), restore=r.querySelector('[data-act="restore"]');
+    if(pick) pick.addEventListener("click",function(){ if(self.els.file) self.els.file.click(); });
+    if(restore) restore.addEventListener("click",function(){ self.restoreDefault(); });
+    if(this.els.file) this.els.file.addEventListener("change",function(e){ self.onFile(e); });
+    if(this.els.drop) this.bindDrop(this.els.drop);
+    r.addEventListener("keydown",this._onKey);
+  };
+
+  EDPuzzle.prototype.bindDrop=function(zone){
+    var self=this;
+    ["dragenter","dragover"].forEach(function(t){ zone.addEventListener(t,function(ev){ev.preventDefault();ev.stopPropagation();zone.classList.add("is-over")}); });
+    ["dragleave","drop"].forEach(function(t){ zone.addEventListener(t,function(ev){ev.preventDefault();ev.stopPropagation();if(t==="dragleave") zone.classList.remove("is-over")}); });
+    zone.addEventListener("drop",function(ev){ zone.classList.remove("is-over"); var files=ev.dataTransfer&&ev.dataTransfer.files; if(files&&files[0]) self.useFile(files[0]); });
+  };
+  EDPuzzle.prototype.onFile=function(e){ var f=e.target.files&&e.target.files[0]; if(f) this.useFile(f); e.target.value=""; };
+  EDPuzzle.prototype.useFile=function(file){
+    if(!file) return;
+    if(!ACCEPT.test(file.type||"") && !/\.(jpe?g|png|webp|gif)$/i.test(file.name||"")){ this.say("Use uma foto JPG, PNG, WEBP ou GIF."); return; }
+    if(file.size>this.maxMb*1024*1024){ this.say("Essa foto tem mais de "+this.maxMb+" MB. Escolha uma imagem menor."); return; }
+    this.revokeLocal(); this.objectUrl=URL.createObjectURL(file); this.usingLocal=true;
+    if(this.els.fname) this.els.fname.textContent="Foto local: "+file.name;
+    this.loadImage(this.objectUrl,true);
+  };
+  EDPuzzle.prototype.revokeLocal=function(){ if(this.objectUrl){ try{URL.revokeObjectURL(this.objectUrl)}catch(e){} this.objectUrl=null; } };
+  EDPuzzle.prototype.restoreDefault=function(){
+    this.revokeLocal(); this.usingLocal=false;
+    if(this.els.fname) this.els.fname.textContent="Nenhuma foto local selecionada.";
+    this.loadImage(this.defaultImage,true);
+    this.say("Imagem original restaurada. As peças foram embaralhadas.");
+  };
+
+  EDPuzzle.prototype.loadImage=function(src,rebuild){
+    var self=this, img=new Image();
+    img.onload=function(){
+      self.image=src; self.aspect=(img.naturalWidth||1200)/(img.naturalHeight||800);
+      self.root.style.setProperty("--ed-ar",(img.naturalWidth||1200)+" / "+(img.naturalHeight||800));
+      if(rebuild && self.pieces.length) self.resetForNewImage(src); else self.setupBoard(src);
+    };
+    img.onerror=function(){
+      if(self.usingLocal){ self.revokeLocal(); self.usingLocal=false; self.say("Não foi possível ler essa foto."); return; }
+      if(src!==self.fallback){ self.say("Tentando imagem alternativa."); self.loadImage(self.fallback,rebuild); return; }
+      self.els.board.innerHTML='<p class="ed-error">Não foi possível carregar a imagem. Envie uma foto local.</p>';
+    };
+    img.src=src;
+  };
+  EDPuzzle.prototype.resetForNewImage=function(src){
+    this.stopTimer(); this.started=false; this.complete=false; this.elapsed=0; this.held=null;
+    this.root.classList.remove("is-complete");
+    if(this.els.time) this.els.time.textContent="Tempo: 00:00";
+    var css="url('"+String(src).replace(/'/g,"\\'")+"')";
+    this.els.ghost.style.backgroundImage=css;
+    this.pieces.forEach(function(p){ p.style.backgroundImage=css; });
+    this.shuffleToTray(); this.layoutSizes(); this.updateStats();
+    this.say(this.usingLocal?"Foto carregada. O quebra-cabeça agora usa a sua imagem. "+this.total+" peças.":"Imagem atualizada.");
+  };
+
+  EDPuzzle.prototype.setupBoard=function(src){
+    this.els.ghost.style.backgroundImage="url('"+String(src||this.image).replace(/'/g,"\\'")+"')";
+    var grid=factorGrid(this.totalWanted,this.aspect||1);
+    this.cols=grid.cols; this.rows=grid.rows; this.total=this.cols*this.rows;
+    this.edgeMap=buildEdges(this.cols,this.rows,seedFrom(this.title+"|"+this.cols+"x"+this.rows));
+    this.buildClips(); this.buildPieces(); this.drawGrid(); this.layoutSizes(); this.shuffleToTray(); this.updateStats();
+    this.say("Quebra-cabeça pronto, com cortes clássicos. "+this.total+" peças.");
+    var self=this;
+    if(this.resizeObs) this.resizeObs.disconnect();
+    if(typeof ResizeObserver!=="undefined"){ this.resizeObs=new ResizeObserver(function(){ self.layoutSizes(); }); this.resizeObs.observe(this.els.board); }
+  };
+  EDPuzzle.prototype.tabBoxFrac=function(){ var t=this.tabFrac; return t/(1+2*t); };
+
+  EDPuzzle.prototype.buildClips=function(){
+    var tx=this.tabBoxFrac(), ns="http://www.w3.org/2000/svg", svg=this.els.defs;
+    svg.innerHTML="";
+    var defs=document.createElementNS(ns,"defs");
+    for(var i=0;i<this.total;i++){
+      var cp=document.createElementNS(ns,"clipPath");
+      cp.setAttribute("id","ed-clip-"+this.id+"-"+i);
+      cp.setAttribute("clipPathUnits","objectBoundingBox");
+      var path=document.createElementNS(ns,"path");
+      path.setAttribute("d",piecePath(this.edgeMap[i],tx,tx));
+      cp.appendChild(path); defs.appendChild(cp);
+    }
+    svg.appendChild(defs);
+  };
+  EDPuzzle.prototype.drawGrid=function(){
+    var tx=this.tabBoxFrac(), ns="http://www.w3.org/2000/svg", svg=this.els.gridsvg;
+    svg.setAttribute("viewBox","0 0 1 1"); svg.innerHTML="";
+    for(var i=0;i<this.total;i++){
+      var col=i%this.cols, row=Math.floor(i/this.cols);
+      var g=document.createElementNS(ns,"svg");
+      g.setAttribute("x",String(col/this.cols)); g.setAttribute("y",String(row/this.rows));
+      g.setAttribute("width",String(1/this.cols)); g.setAttribute("height",String(1/this.rows));
+      g.setAttribute("viewBox","0 0 1 1"); g.setAttribute("overflow","visible");
+      var p=document.createElementNS(ns,"path");
+      p.setAttribute("d",piecePath(this.edgeMap[i],tx,tx));
+      p.setAttribute("fill","none"); p.setAttribute("stroke","#333334");
+      p.setAttribute("stroke-width","0.012"); p.setAttribute("vector-effect","non-scaling-stroke");
+      g.appendChild(p); svg.appendChild(g);
+    }
+  };
+  EDPuzzle.prototype.buildPieces=function(){
+    this.pieces=[]; var self=this, css=this.els.ghost.style.backgroundImage;
+    for(var i=0;i<this.total;i++){
+      var btn=document.createElement("button");
+      btn.type="button"; btn.className="ed-piece"; btn.dataset.index=String(i);
+      btn.setAttribute("aria-label","Peça "+(i+1)+" de "+this.total+". "+this.title);
+      btn.style.backgroundImage=css;
+      btn.style.webkitClipPath="url(#ed-clip-"+this.id+"-"+i+")";
+      btn.style.clipPath="url(#ed-clip-"+this.id+"-"+i+")";
+      btn.addEventListener("pointerdown",function(ev){ self.onPointerDown(ev); });
+      btn.addEventListener("keydown",function(ev){ if(ev.key==="Enter"||ev.key===" "){ ev.preventDefault(); self.pickWithKeyboard(ev.currentTarget); } });
+      this.pieces.push(btn);
+    }
+  };
+  EDPuzzle.prototype.metrics=function(){
+    var w=this.els.board.clientWidth, h=this.els.board.clientHeight, cw=w/this.cols, ch=h/this.rows;
+    var tab=Math.min(cw,ch)*this.tabFrac;
+    return {w:w,h:h,cw:cw,ch:ch,tab:tab,pw:cw+2*tab,ph:ch+2*tab};
+  };
+  EDPuzzle.prototype.layoutSizes=function(){
+    if(!this.els.board||!this.cols) return;
+    var m=this.metrics(); if(!m.w||!m.h) return;
+    var thumb=Math.max(58,Math.min(92,m.cw*0.72+m.tab)), self=this;
+    this.pieces.forEach(function(p){
+      var idx=parseInt(p.dataset.index,10), col=idx%self.cols, row=Math.floor(idx/self.cols);
+      var onBoard=p.parentNode===self.els.board;
+      if(onBoard){
+        p.style.width=m.pw+"px"; p.style.height=m.ph+"px";
+        p.style.backgroundSize=m.w+"px "+m.h+"px";
+        p.style.backgroundPosition=(-(col*m.cw-m.tab))+"px "+(-(row*m.ch-m.tab))+"px";
+        if(p.classList.contains("is-correct")){ p.style.left=(col*m.cw-m.tab)+"px"; p.style.top=(row*m.ch-m.tab)+"px"; }
+      } else if(!p.classList.contains("is-dragging")){
+        var scale=thumb/m.pw;
+        p.style.width=Math.round(thumb)+"px"; p.style.height=Math.round(m.ph*scale)+"px";
+        p.style.backgroundSize=Math.round(m.w*scale)+"px "+Math.round(m.h*scale)+"px";
+        p.style.backgroundPosition=Math.round(-(col*m.cw-m.tab)*scale)+"px "+Math.round(-(row*m.ch-m.tab)*scale)+"px";
+      }
+    });
+  };
+  EDPuzzle.prototype.shuffleToTray=function(){
+    var order=shuffle(this.pieces.map(function(_,i){return i}));
+    this.els.tray.innerHTML="";
+    for(var i=0;i<order.length;i++){
+      var p=this.pieces[order[i]];
+      p.classList.remove("is-correct","is-free","is-dragging","is-just-placed");
+      p.style.left=p.style.top=""; p.disabled=false; p.setAttribute("aria-disabled","false");
+      this.els.tray.appendChild(p);
+    }
+  };
+  EDPuzzle.prototype.correctBox=function(idx){
+    var m=this.metrics(), col=idx%this.cols, row=Math.floor(idx/this.cols);
+    return {left:col*m.cw-m.tab,top:row*m.ch-m.tab,w:m.pw,h:m.ph,cx:col*m.cw+m.cw/2,cy:row*m.ch+m.ch/2};
+  };
+
+  EDPuzzle.prototype.onPointerDown=function(ev){
+    if(ev.button!==undefined && ev.button!==0) return;
+    var piece=ev.currentTarget; if(piece.classList.contains("is-correct")) return;
+    ev.preventDefault(); this.startTimer();
+    var rect=piece.getBoundingClientRect();
+    this.dragging={piece:piece,dx:ev.clientX-rect.left,dy:ev.clientY-rect.top};
+    piece.classList.add("is-dragging"); piece.classList.remove("is-free");
+    document.body.appendChild(piece);
+    piece.style.width=rect.width+"px"; piece.style.height=rect.height+"px";
+    piece.style.left=rect.left+"px"; piece.style.top=rect.top+"px";
+    try{piece.setPointerCapture(ev.pointerId)}catch(e){}
+    document.addEventListener("pointermove",this._onMove);
+    document.addEventListener("pointerup",this._onUp);
+    document.addEventListener("pointercancel",this._onUp);
+    this.say("Peça "+(parseInt(piece.dataset.index,10)+1)+" selecionada.");
+  };
+  EDPuzzle.prototype.onPointerMove=function(ev){
+    if(!this.dragging) return; ev.preventDefault();
+    this.dragging.piece.style.left=(ev.clientX-this.dragging.dx)+"px";
+    this.dragging.piece.style.top=(ev.clientY-this.dragging.dy)+"px";
+  };
+  EDPuzzle.prototype.onPointerUp=function(ev){
+    if(!this.dragging) return;
+    var piece=this.dragging.piece; piece.classList.remove("is-dragging");
+    document.removeEventListener("pointermove",this._onMove);
+    document.removeEventListener("pointerup",this._onUp);
+    document.removeEventListener("pointercancel",this._onUp);
+    this.placePiece(piece,ev.clientX,ev.clientY); this.dragging=null;
+  };
+  EDPuzzle.prototype.placePiece=function(piece,x,y){
+    var idx=parseInt(piece.dataset.index,10), box=this.correctBox(idx);
+    var board=this.els.board.getBoundingClientRect(), m=this.metrics();
+    var limit=Math.min(m.cw,m.ch)*this.snap, cx=board.left+box.cx, cy=board.top+box.cy;
+    if(Math.hypot(x-cx,y-cy)<=limit){ this.lockPiece(piece); return; }
+    var over=x>=board.left&&x<=board.right&&y>=board.top&&y<=board.bottom;
+    if(over){
+      piece.classList.add("is-free"); this.els.board.appendChild(piece);
+      piece.style.position="absolute"; piece.style.width=m.pw+"px"; piece.style.height=m.ph+"px";
+      piece.style.left=clamp(x-board.left-m.pw/2,-m.tab,m.w-m.pw+m.tab)+"px";
+      piece.style.top=clamp(y-board.top-m.ph/2,-m.tab,m.h-m.ph+m.tab)+"px";
+      this.say("Peça "+(idx+1)+" no tabuleiro. Encaixe a aba no recorte certo.");
+    } else {
+      piece.classList.remove("is-free"); piece.style.left=piece.style.top="";
+      this.els.tray.appendChild(piece); this.say("Peça "+(idx+1)+" voltou para a bandeja.");
+    }
+    this.layoutSizes();
+  };
+  EDPuzzle.prototype.lockPiece=function(piece){
+    var idx=parseInt(piece.dataset.index,10), box=this.correctBox(idx);
+    piece.classList.remove("is-dragging","is-free"); piece.classList.add("is-correct","is-just-placed");
+    piece.disabled=true; piece.setAttribute("aria-disabled","true");
+    this.els.board.appendChild(piece);
+    piece.style.position="absolute"; piece.style.left=box.left+"px"; piece.style.top=box.top+"px";
+    piece.style.width=box.w+"px"; piece.style.height=box.h+"px";
+    var self=this; setTimeout(function(){ piece.classList.remove("is-just-placed"); },320);
+    this.updateStats();
+    var left=this.total-this.correct;
+    if(left===0) this.onComplete();
+    else if(this.correct===1) this.say("Boa. A aba encaixou no recorte. "+this.correct+" de "+this.total+".");
+    else if(this.correct/this.total>=0.5 && this.correct/this.total<0.6) this.say("Você já montou metade da imagem. "+this.correct+" de "+this.total+".");
+    else if(left<=2) this.say("Falta pouco. Olhe o contorno se precisar. "+this.correct+" de "+this.total+".");
+    else this.say("Peça "+(idx+1)+" encaixada. "+this.correct+" de "+this.total+".");
+    this.layoutSizes();
+  };
+  EDPuzzle.prototype.updateStats=function(){
+    this.correct=this.pieces.filter(function(p){return p.classList.contains("is-correct")}).length;
+    this.els.count.textContent="Peças: "+this.total+" | Concluídas: "+this.correct+"/"+this.total;
+    var pct=this.total?Math.round((this.correct/this.total)*100):0;
+    this.els.bar.style.width=pct+"%"; this.els.barwrap.setAttribute("aria-valuenow",String(pct));
+    this.els.barwrap.setAttribute("aria-valuetext",pct+"% concluído");
+  };
+  EDPuzzle.prototype.onComplete=function(){
+    if(this.complete) return; this.complete=true; this.stopTimer(); this.root.classList.add("is-complete");
+    var extra=this.timerEnabled?" Tempo: "+this.formatTime(this.elapsed)+".":"";
+    var who=this.usingLocal?"a foto que você escolheu":this.title;
+    this.els.success.textContent="🎉 Parabéns! Quebra-cabeça concluído! Você montou "+who+"."+extra;
+    this.say("Quebra-cabeça concluído. Você montou "+who+"."+extra);
+  };
+  EDPuzzle.prototype.startTimer=function(){
+    if(!this.timerEnabled||this.started||this.complete) return; this.started=true; var self=this;
+    this.tick=setInterval(function(){ self.elapsed+=1; if(self.els.time) self.els.time.textContent="Tempo: "+self.formatTime(self.elapsed); },1000);
+  };
+  EDPuzzle.prototype.stopTimer=function(){ if(this.tick){clearInterval(this.tick);this.tick=null} };
+  EDPuzzle.prototype.formatTime=function(s){return pad(Math.floor(s/60))+":"+pad(s%60)};
+  EDPuzzle.prototype.toggleGhost=function(btn){
+    this.ghostVisible=!this.ghostVisible; this.root.classList.toggle("is-ghost-off",!this.ghostVisible);
+    btn.setAttribute("aria-pressed",this.ghostVisible?"true":"false");
+    this.say(this.ghostVisible?"Guia da imagem ligado.":"Guia da imagem desligado.");
+  };
+  EDPuzzle.prototype.toggleOutlines=function(btn){
+    this.outlines=!this.outlines; this.root.classList.toggle("is-outlines",this.outlines);
+    btn.setAttribute("aria-pressed",this.outlines?"true":"false");
+    this.say(this.outlines?"Contornos das peças ligados.":"Contornos das peças desligados.");
+  };
+  EDPuzzle.prototype.restart=function(){
+    this.stopTimer(); this.started=false; this.complete=false; this.elapsed=0; this.held=null;
+    if(this.els.time) this.els.time.textContent="Tempo: 00:00";
+    this.root.classList.remove("is-complete"); this.shuffleToTray(); this.layoutSizes(); this.updateStats();
+    this.say("Jogo reiniciado. Os cortes continuam os mesmos; as peças mudaram de lugar.");
+  };
+  EDPuzzle.prototype.pickWithKeyboard=function(piece){
+    if(piece.classList.contains("is-correct")) return;
+    if(this.held&&this.held!==piece) this.held.style.outline="";
+    if(this.held===piece){ this.dropWithKeyboard(piece); return; }
+    this.held=piece; piece.style.outline="3px solid #ab9061";
+    this.say("Peça "+(parseInt(piece.dataset.index,10)+1)+" na mão. Setas movem. Enter solta. Esc cancela.");
+  };
+  EDPuzzle.prototype.dropWithKeyboard=function(piece){
+    var r=piece.getBoundingClientRect(); piece.style.outline=""; this.held=null; this.startTimer();
+    this.placePiece(piece,r.left+r.width/2,r.top+r.height/2);
+  };
+  EDPuzzle.prototype.onKey=function(ev){
+    if(!this.held) return;
+    if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Escape","Enter"].indexOf(ev.key)===-1) return;
+    ev.preventDefault();
+    if(ev.key==="Escape"){
+      this.held.style.outline="";
+      if(this.held.parentNode!==this.els.tray && !this.held.classList.contains("is-correct")){
+        this.held.classList.remove("is-free"); this.held.style.left=this.held.style.top=""; this.els.tray.appendChild(this.held);
+      }
+      this.say("Seleção cancelada."); this.held=null; return;
+    }
+    if(ev.key==="Enter"){ this.dropWithKeyboard(this.held); return; }
+    var piece=this.held, step=ev.shiftKey?28:12, m=this.metrics();
+    if(piece.parentNode===this.els.tray){
+      piece.classList.add("is-free"); this.els.board.appendChild(piece);
+      piece.style.position="absolute"; piece.style.width=m.pw+"px"; piece.style.height=m.ph+"px";
+      piece.style.left=(m.w/2-m.pw/2)+"px"; piece.style.top=(m.h/2-m.ph/2)+"px"; this.layoutSizes();
+    }
+    var left=parseFloat(piece.style.left)||0, top=parseFloat(piece.style.top)||0;
+    if(ev.key==="ArrowLeft") left-=step; if(ev.key==="ArrowRight") left+=step;
+    if(ev.key==="ArrowDown") top+=step; if(ev.key==="ArrowUp") top-=step;
+    piece.style.left=clamp(left,-m.tab,m.w-m.pw+m.tab)+"px";
+    piece.style.top=clamp(top,-m.tab,m.h-m.ph+m.tab)+"px";
+  };
+
+  function boot(){
+    var nodes=document.querySelectorAll("[data-ed-puzzle]");
+    for(var i=0;i<nodes.length;i++){ if(nodes[i]._edPuzzle) continue; nodes[i]._edPuzzle=new EDPuzzle(nodes[i]); }
+  }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",boot); else boot();
+  global.EDPuzzleEngine={boot:boot,EDPuzzle:EDPuzzle};
+})(window);
+</script>
 </body>
 </html>
