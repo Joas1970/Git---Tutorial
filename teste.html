@@ -15,11 +15,14 @@
   }
   .ed-puzzle *,.ed-puzzle *::before,.ed-puzzle *::after{box-sizing:border-box}
   .ed-puzzle button,.ed-puzzle input,.ed-puzzle select{font:inherit;color:var(--ed-text)}
-  .ed-puzzle .ed-title{margin:0 0 8px;font-size:1.25rem}
+  .ed-puzzle .ed-brand{margin:0 0 4px;color:var(--ed-accent-dark);font-size:.78rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+  .ed-puzzle .ed-title{margin:0 0 4px;font-size:1.55rem}
+  .ed-puzzle .ed-lead{margin:0 0 10px}
   .ed-puzzle .ed-meta{display:flex;flex-wrap:wrap;gap:8px 14px;margin-bottom:8px}
   .ed-puzzle .ed-progress-bar{height:8px;background:#c9c9c7;border:1px solid #333334;border-radius:99px;overflow:hidden;margin-bottom:10px}
   .ed-puzzle .ed-progress-fill{height:100%;width:0;background:var(--ed-accent);transition:width .25s ease}
   .ed-puzzle .ed-actions{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+  .ed-puzzle .ed-actions-title{width:100%;margin:0;font-size:1rem}
   .ed-puzzle .ed-level{display:flex;align-items:center;gap:6px;font-weight:700}
   .ed-puzzle .ed-select{min-height:44px;padding:7px 10px;background:#f4f1ea;border:2px solid #333334;border-radius:8px;cursor:pointer}
   .ed-puzzle .ed-select:focus-visible{outline:3px solid #333334;outline-offset:2px}
@@ -27,7 +30,12 @@
   .ed-puzzle .ed-btn:hover,.ed-puzzle .ed-btn:focus-visible{background:#c4aa78}
   .ed-puzzle .ed-btn[aria-pressed="true"]{background:var(--ed-accent-dark);color:#f4f1ea}
   .ed-puzzle .ed-btn:focus-visible{outline:3px solid #333334;outline-offset:2px}
-  .ed-puzzle .ed-upload{margin:0 0 14px;padding:12px;background:var(--ed-surface);border:2px dashed #333334;border-radius:8px}
+  .ed-puzzle .ed-details{margin:0 0 10px;border:1px solid #777;border-radius:8px;background:rgba(244,241,234,.45)}
+  .ed-puzzle .ed-details>summary{padding:9px 12px;font-weight:700;cursor:pointer}
+  .ed-puzzle .ed-details>summary:focus-visible{outline:3px solid #333334;outline-offset:2px}
+  .ed-puzzle .ed-details-content{padding:0 12px 12px}
+  .ed-puzzle .ed-details-content p{margin:0 0 8px}
+  .ed-puzzle .ed-upload{margin:0;padding:12px;background:var(--ed-surface);border:2px dashed #333334;border-radius:8px}
   .ed-puzzle .ed-upload.is-over{background:rgba(171,144,97,.28);border-style:solid}
   .ed-puzzle .ed-upload-title{margin:0 0 6px;font-weight:700}
   .ed-puzzle .ed-upload-help{margin:0 0 10px;font-size:.92rem}
@@ -73,21 +81,21 @@
   .ed-puzzle .ed-success{display:none;margin-top:10px;padding:12px 14px;border:2px solid var(--ed-accent-dark);background:rgba(171,144,97,.28);border-radius:8px;font-weight:700}
   .ed-puzzle.is-complete .ed-success{display:block}
   .ed-puzzle .ed-error{padding:10px;border:2px solid #333334;border-radius:8px}
-  .ed-puzzle .ed-instructions{margin:0 0 12px;font-size:.92rem}
+  .ed-puzzle .ed-instructions{font-size:.92rem}
 </style>
 </head>
 <body style="margin:0;background:#b9b9b8;font-family:Georgia,'Times New Roman',serif;">
 
 <div class="ed-puzzle is-inicial"
      data-ed-puzzle
-     data-title="Peças retangulares — versão inicial"
+     data-title="Independência ou Morte"
      data-image="https://upload.wikimedia.org/wikipedia/commons/thumb/7/7c/Independ%C3%AAncia_ou_Morte.jpg/1280px-Independ%C3%AAncia_ou_Morte.jpg"
      data-pieces="6" data-mode="inicial" data-ghost="0.26" data-snap="0.42"
      data-timer="false" data-outlines="true" data-upload="true" data-max-mb="5" data-tab="0"></div>
 
 <div class="ed-puzzle"
      data-ed-puzzle
-     data-title="Peças retangulares — 36 peças"
+     data-title="Tomada da Bastilha"
      data-image="https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Prise_de_la_Bastille.jpg/1280px-Prise_de_la_Bastille.jpg"
      data-pieces="36" data-mode="desafio" data-ghost="0.18" data-snap="0.22"
      data-timer="true" data-outlines="false" data-upload="true" data-max-mb="5" data-tab="0"></div>
@@ -104,6 +112,7 @@
   var FALLBACK="https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Prise_de_la_Bastille.jpg/1280px-Prise_de_la_Bastille.jpg";
   var ACCEPT=/^image\/(jpeg|png|webp|gif|jpg)$/i;
   var PIECE_OPTIONS=[6,9,12,16,24,36];
+  var LEVEL_LABELS={6:"Inicial",9:"Fácil",12:"Médio",16:"Intermediário",24:"Avançado",36:"Desafio"};
   function uid(){return "ed"+Math.random().toString(36).slice(2,8)}
   function clamp(n,a,b){return Math.max(a,Math.min(b,n))}
   function pad(n){return (n<10?"0":"")+n}
@@ -159,26 +168,26 @@
     r.style.setProperty("--ed-ghost",String(this.ghost));
     if(this.outlines) r.classList.add("is-outlines");
     var optionsHtml=PIECE_OPTIONS.map(function(n){
-      var labels={6:"Inicial",9:"Fácil",12:"Médio",16:"Intermediário",24:"Avançado",36:"Desafio"};
-      return '<option value="'+n+'"'+(n===this.totalWanted?' selected':'')+'>'+n+' peças — '+labels[n]+'</option>';
+      return '<option value="'+n+'"'+(n===this.totalWanted?' selected':'')+'>'+n+' peças — '+LEVEL_LABELS[n]+'</option>';
     },this).join("");
     var uploadHtml=this.uploadOn?
-      '<div class="ed-upload" data-el="drop"><p class="ed-upload-title">Foto do aluno ou da turma</p>'+
-      '<p class="ed-upload-help">Escolha uma imagem do computador ou do celular, ou arraste a foto para esta área. Nada é enviado à internet.</p>'+
+      '<section class="ed-upload" data-el="drop" aria-labelledby="ed-upload-title-'+this.id+'"><p class="ed-upload-title" id="ed-upload-title-'+this.id+'">Use sua própria imagem</p>'+
+      '<p class="ed-upload-help">Escolha uma imagem do computador ou do celular, ou arraste-a para esta área. Nada é enviado à internet.</p>'+
       '<div class="ed-upload-row"><input class="ed-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif" data-el="file" id="ed-file-'+this.id+'" />'+
-      '<button type="button" class="ed-btn" data-act="pick">Enviar minha foto</button>'+
+      '<button type="button" class="ed-btn" data-act="pick">Escolher imagem</button>'+
       '<button type="button" class="ed-btn" data-act="restore">Voltar à imagem original</button>'+
-      '<span class="ed-file-name" data-el="fname">Nenhuma foto local selecionada.</span></div></div>':"";
-    r.innerHTML='<h2 class="ed-title" id="ed-title-'+this.id+'">Quebra-cabeça — '+this.esc(this.title)+'</h2>'+
-      '<p class="ed-instructions" id="ed-help-'+this.id+'">Arraste cada peça até sua posição. Pelo teclado, pressione Enter ou Espaço para selecionar, use as setas para mover e Enter para soltar.</p>'+
-      '<div class="ed-meta"><span data-el="count">Peças: 0 | Concluídas: 0/0</span>'+(this.timerEnabled?'<span data-el="time">Tempo: 00:00</span>':'')+'</div>'+
+      '<span class="ed-file-name" data-el="fname">Nenhuma imagem local selecionada.</span></div></section>':"";
+    r.innerHTML='<header><p class="ed-brand">Montar para Aprender</p><h2 class="ed-title" id="ed-title-'+this.id+'">Monte a imagem</h2>'+
+      '<p class="ed-lead" id="ed-help-'+this.id+'">Arraste as peças e coloque cada uma no lugar correto.</p></header>'+
+      '<div class="ed-meta"><span data-el="level">Nível '+LEVEL_LABELS[this.totalWanted]+' · '+this.totalWanted+' peças</span><span data-el="count">Progresso: 0 de 0 peças</span>'+(this.timerEnabled?'<span data-el="time">Tempo: 00:00</span>':'')+'</div>'+
       '<div class="ed-progress-bar" role="progressbar" aria-label="Progresso do quebra-cabeça" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0% concluído" data-el="barwrap"><div class="ed-progress-fill" data-el="bar"></div></div>'+
-      uploadHtml+
+      '<details class="ed-details ed-instructions"><summary>Como jogar?</summary><div class="ed-details-content"><p>Com o mouse ou o toque, arraste cada peça até sua posição.</p><p>Pelo teclado, pressione Enter ou Espaço para selecionar, use as setas para mover, Enter para soltar e Esc para cancelar.</p></div></details>'+
       '<div class="ed-actions">'+
-        '<label class="ed-level">Quantidade <select class="ed-select" data-act="pieces" aria-label="Quantidade de peças">'+optionsHtml+'</select></label>'+
+        '<h3 class="ed-actions-title">Opções do jogo</h3><label class="ed-level">Quantidade <select class="ed-select" data-act="pieces" aria-label="Quantidade de peças">'+optionsHtml+'</select></label>'+
         '<button type="button" class="ed-btn" data-act="restart" aria-label="Reiniciar este quebra-cabeça">↻ Reiniciar jogo</button>'+
         '<button type="button" class="ed-btn" data-act="ghost" aria-pressed="true">Imagem-guia</button>'+
         '<button type="button" class="ed-btn" data-act="outlines" aria-pressed="'+(this.outlines?"true":"false")+'">Contornos</button></div>'+
+      uploadHtml+
       '<div class="ed-board-wrap" data-el="board" role="group" aria-labelledby="ed-title-'+this.id+'" aria-describedby="ed-help-'+this.id+'">'+
         '<div class="ed-ghost" data-el="ghost"></div>'+
         '<svg class="ed-grid-svg" data-el="gridsvg" viewBox="0 0 1 1" preserveAspectRatio="none"></svg></div>'+
@@ -188,7 +197,7 @@
       '<div class="ed-status" data-el="live" aria-live="polite"></div>'+
       '<div class="ed-success" data-el="success" role="status">🎉 Parabéns! Quebra-cabeça concluído!</div>';
     this.els={
-      count:r.querySelector('[data-el="count"]'),time:r.querySelector('[data-el="time"]'),
+      count:r.querySelector('[data-el="count"]'),level:r.querySelector('[data-el="level"]'),time:r.querySelector('[data-el="time"]'),
       bar:r.querySelector('[data-el="bar"]'),barwrap:r.querySelector('[data-el="barwrap"]'),
       board:r.querySelector('[data-el="board"]'),ghost:r.querySelector('[data-el="ghost"]'),
       tray:r.querySelector('[data-el="tray"]'),live:r.querySelector('[data-el="live"]'),
@@ -222,13 +231,13 @@
     if(!ACCEPT.test(file.type||"") && !/\.(jpe?g|png|webp|gif)$/i.test(file.name||"")){ this.say("Use uma foto JPG, PNG, WEBP ou GIF."); return; }
     if(file.size>this.maxMb*1024*1024){ this.say("Essa foto tem mais de "+this.maxMb+" MB. Escolha uma imagem menor."); return; }
     this.revokeLocal(); this.objectUrl=URL.createObjectURL(file); this.usingLocal=true;
-    if(this.els.fname) this.els.fname.textContent="Foto local: "+file.name;
+    if(this.els.fname) this.els.fname.textContent="Imagem local: "+file.name;
     this.loadImage(this.objectUrl,true);
   };
   EDPuzzle.prototype.revokeLocal=function(){ if(this.objectUrl){ try{URL.revokeObjectURL(this.objectUrl)}catch(e){} this.objectUrl=null; } };
   EDPuzzle.prototype.restoreDefault=function(){
     this.revokeLocal(); this.usingLocal=false;
-    if(this.els.fname) this.els.fname.textContent="Nenhuma foto local selecionada.";
+    if(this.els.fname) this.els.fname.textContent="Nenhuma imagem local selecionada.";
     this.loadImage(this.defaultImage,true);
     this.say("Imagem original restaurada. As peças foram embaralhadas.");
   };
@@ -433,7 +442,8 @@
   };
   EDPuzzle.prototype.updateStats=function(){
     this.correct=this.pieces.filter(function(p){return p.classList.contains("is-correct")}).length;
-    this.els.count.textContent="Peças: "+this.total+" | Concluídas: "+this.correct+"/"+this.total;
+    this.els.level.textContent="Nível "+LEVEL_LABELS[this.total]+" · "+this.total+" peças";
+    this.els.count.textContent="Progresso: "+this.correct+" de "+this.total+" peças";
     var pct=this.total?Math.round((this.correct/this.total)*100):0;
     this.els.bar.style.width=pct+"%"; this.els.barwrap.setAttribute("aria-valuenow",String(pct));
     this.els.barwrap.setAttribute("aria-valuetext",pct+"% concluído");
